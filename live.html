@@ -27,21 +27,25 @@ th{color:#5a8a7a;font-weight:600;font-size:11px;border-bottom:1px solid #1a3a2a}
 tr+tr td{border-top:1px solid #142a20}
 td.n{text-align:left;padding-left:8px}
 .nick{color:#e6fff0;font-weight:600;font-size:13.5px}
-.team{display:block;color:#5a8a7a;font-size:10px;margin-top:1px}
+.team{color:#5a8a7a;font-size:10px;margin-left:5px;white-space:nowrap}
+.gl{white-space:nowrap}
+th,td{padding:6px 2px}
+td.n{padding-left:6px;width:100%}
+td:not(.n),th:not(:nth-child(2)){width:1%;white-space:nowrap;padding-left:5px;padding-right:5px}
 .rk{display:inline-block;min-width:20px;border-radius:4px;font-weight:700;color:#9ab}
 .r1{color:#ffd24a}.r2{color:#dfe6ea}.r3{color:#e6a070}
 .w{color:#4ddd88}.d{color:#ffdc00}.l{color:#f87171}.pos{color:#4ddd88}.neg{color:#f87171}.pts{font-weight:700;color:#fff}
 .wr{display:inline-block;margin:3px 3px 0 0;font-size:10.5px;padding:1px 6px;border-radius:9px;white-space:nowrap}
 .hi{background:#0d4a26;color:#8ff0b8}.mid{background:#4a4a10;color:#ffe680}.lo{background:#4a1a1a;color:#ff9a9a}
 .dots{display:inline-flex;gap:3px;margin-left:5px;vertical-align:middle;background:#050a08;border-radius:9px;padding:3px 5px}
-.dots i{width:11px;height:11px;border-radius:50%;background:#555;border:2px solid #000;box-sizing:border-box}
+.dots i{width:7px;height:7px;border-radius:50%;background:#555;border:1px solid #000;box-sizing:border-box}
 .dW{background:#22e06b!important;border-color:#22e06b!important}
 .dw{background:linear-gradient(90deg,#22e06b 50%,#050a08 50%)!important;border-color:#22e06b!important}
 .dd{background:#ffd400!important;border-color:#ffd400!important}
 .dL{background:#ff3b3b!important;border-color:#ff3b3b!important}
 .dl{background:linear-gradient(90deg,#ff3b3b 50%,#050a08 50%)!important;border-color:#ff3b3b!important}
 .lg{display:flex;gap:10px;flex-wrap:wrap;font-size:10.5px;color:#8fb8a0;margin-top:6px;align-items:center}
-.lg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:3px;vertical-align:middle;border:2px solid #000;box-sizing:border-box}
+.lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:middle;border:1px solid #000;box-sizing:border-box}
 .empty{padding:30px;text-align:center;color:#6aa88a}
 </style></head><body>
 <div class="top">
@@ -95,7 +99,7 @@ function render(){
     c.rows.forEach(function(r){
       var rc = r.r===1?'r1':r.r===2?'r2':r.r===3?'r3':'';
       h += '<tr><td><span class="rk '+rc+'">'+r.r+'</span></td>'
-        + '<td class="n"><span class="nick">'+esc(r.g)+'</span>'+(r.team?'<span class="team">'+esc(r.team)+'</span>':'')+badge(r)+'</td>'
+        + '<td class="n"><div class="gl"><span class="nick">'+esc(r.g)+'</span>'+(r.team?'<span class="team">'+esc(r.team)+'</span>':'')+'</div>'+badge(r)+'</td>'
         + '<td>'+r.GP+'</td><td class="w">'+r.W+'</td><td class="d">'+r.D+'</td><td class="l">'+r.L+'</td>'
         + '<td>'+r.GF+'-'+r.GA+'</td><td class="'+(r.GD>0?'pos':r.GD<0?'neg':'')+'">'+(r.GD>0?'+':'')+r.GD+'</td><td class="pts">'+r.PTS+'</td></tr>';
     });
