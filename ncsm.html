@@ -73,8 +73,9 @@ var FILE    = "leaderboard.json";
 var REFRESH_SEC = 60;
 /* ================================================== */
 
-var DATA = null, _list = [];
+var DATA = null, _list = [], _rowByKey = {};
 function $(id){ return document.getElementById(id); }
+function nk(s){ return (""+(s==null?"":s)).trim().toLowerCase(); }
 function esc(s){ return (""+(s==null?"":s)).replace(/[<>&]/g,function(c){return {"<":"&lt;",">":"&gt;","&":"&amp;"}[c];}); }
 function pc(x){ return x==null ? "—" : (x*100).toFixed(1)+"%"; }
 function hm(ts){ try{ var d=new Date(ts); return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+" "+("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2); }catch(e){ return ""; } }
@@ -113,6 +114,8 @@ function render(){
   function K(l,v,cls){ return '<div class="kpi"><div class="lab">'+l+'</div><div class="val '+(cls||'')+'">'+v+'</div></div>'; }
   $("kpis").innerHTML = K("Gamer", DATA.count||rows.length) + K("Tổng kèo", tot) + K("WR chung", wr==null?"—":(wr*100).toFixed(1)+"%", wr!=null&&wr>=0.5?"pos":"neg");
 
+  _rowByKey = {}; rows.forEach(function(r){ _rowByKey[r.k || nk(r.g)] = r; });   // tra cứu đối thủ
+
   var q = ($("q").value||"").trim().toLowerCase();
   var list = q ? rows.filter(function(x){ return (""+x.g).toLowerCase().indexOf(q)>=0; }) : rows;
   _list = list;
@@ -135,25 +138,50 @@ function render(){
 }
 
 var RESLB = { W:["Thắng","pos"], w:["Thắng½","pos"], d:["Hòa","muted"], l:["Thua½","neg"], L:["Thua","neg"] };
+
+// ⏭ Trận sắp tới (2 trận) kèm WR + phong độ + số liệu đối thủ — giống bản cũ.
+function upcomingHTML(x){
+  var gk = x.k || nk(x.g), now = Date.now();
+  var mine = (DATA.sched||[]).filter(function(s){ var hk=s.hk||nk(s.hg), ak=s.ak||nk(s.ag); return (hk===gk||ak===gk) && ((s.t||0) > now-5*60000); });
+  mine.sort(function(a,b){ return (a.t||0)-(b.t||0); }); mine = mine.slice(0,2);
+  if(!mine.length) return "<div class='muted' style='font-size:12px;margin:0 0 6px'>⏭ Trận sắp tới: — (chưa có lịch)</div>";
+  var body = mine.map(function(s){
+    var hk=s.hk||nk(s.hg), ak=s.ak||nk(s.ag);
+    var oppK = (hk===gk)? ak : hk;
+    var oppName = (hk===gk)? (s.ag||oppK) : (s.hg||oppK);
+    var o = _rowByKey[oppK];
+    var wrTxt = (!o||o.wr==null) ? "<span class='muted'>—</span>" : "<b class='"+(o.wr>=0.5?'pos':'neg')+"'>"+(o.wr*100).toFixed(1)+"%</b>";
+    var dd = o ? dotsHTML(o.form) : "<span class='muted'>—</span>";
+    var nn = o ? (" <span class='muted'>("+(o.played||0)+" trận · "+(o.n||0)+" kèo"+(o.est?"·"+o.est+"ảo":"")+")</span>") : "";
+    return "<tr><td class='num'>"+hm(s.t)+"</td><td>"+(hk===gk?"🏠":"✈")+" vs "+esc(oppName)+"</td><td style='white-space:nowrap'>WR "+wrTxt+nn+"</td><td>"+dd+"</td></tr>";
+  }).join("");
+  return "<div style='font-weight:700;color:#cfe0ff;margin:2px 0 4px'>⏭ Trận sắp tới của "+esc(x.g)+" (kèm WR ăn kèo của đối thủ)</div>"+
+    "<table class='dettbl'><tbody>"+body+"</tbody></table>";
+}
+
 function detailHTML(x){
   var det = (x.det||[]).slice().sort(function(a,b){ return (b.t||0)-(a.t||0); });
-  if(!det.length) return '<div class="muted" style="padding:6px">— chưa có chi tiết kèo —</div>';
-  var body = det.map(function(e){
-    var lb = RESLB[e.r] || ["?",""];
-    var pTxt = (e.p==null) ? "" : ((e.p>0?"+":"")+e.p);
-    var pCls = (e.p>0?"pos":(e.p<0?"neg":"muted"));
-    return '<tr>'+
-      '<td class="num">'+hm(e.t)+'</td>'+
-      '<td>'+(e.H?'🏠':'✈')+' vs '+esc(e.o||'?')+(e.e?' <span class="muted">(ảo)</span>':'')+'</td>'+
-      '<td class="num">'+(e.fh==null?'':esc(e.fh+':'+e.fa))+'</td>'+
-      '<td class="num">'+(e.h==null?'':esc(e.h))+'</td>'+
-      '<td class="num">'+(e.od==null?'':esc(e.od))+'</td>'+
-      '<td class="'+lb[1]+'">'+lb[0]+'</td>'+
-      '<td class="'+pCls+'">'+pTxt+'</td>'+
-    '</tr>';
-  }).join("");
-  return '<b>'+esc(x.g)+'</b> — '+det.length+' kèo gần nhất (mới ở trên)'+
-    '<table class="dettbl"><thead><tr><th>Thời gian</th><th>Trận</th><th>Tỉ số</th><th>Chấp</th><th>Odds</th><th>Kèo</th><th>Lãi</th></tr></thead><tbody>'+body+'</tbody></table>';
+  var hist;
+  if(!det.length){ hist = "<div class='muted' style='padding:6px'>— chưa có chi tiết kèo —</div>"; }
+  else {
+    var body = det.map(function(e){
+      var lb = RESLB[e.r] || ["?",""];
+      var our = e.H ? e.fh : e.fa, their = e.H ? e.fa : e.fh;
+      var pCls = (e.p>0?"pos":(e.p<0?"neg":"muted"));
+      var src = e.e ? "<span style='color:#e67e22;font-weight:700'>ẢO</span>" : "<span class='pos'>thật</span>";
+      return "<tr><td class='num'>"+hm(e.t)+"</td>"+
+        "<td>"+(e.H?"🏠":"✈")+" vs "+esc(e.o||'?')+"</td>"+
+        "<td class='num'>"+(our==null?"?":our)+":"+(their==null?"?":their)+"</td>"+
+        "<td class='num'>"+(e.h==null?"–":((e.h>0?"+":"")+e.h))+"</td>"+
+        "<td class='num'>"+(e.od==null?"–":(+e.od).toFixed(2))+"</td>"+
+        "<td class='"+lb[1]+"'><b>"+lb[0]+"</b></td>"+
+        "<td class='"+pCls+"'>"+(e.p==null?"":((e.p>0?"+":"")+e.p))+"</td>"+
+        "<td style='text-align:center'>"+src+"</td></tr>";
+    }).join("");
+    hist = "<table class='dettbl'><thead><tr><th>Thời gian</th><th>Trận</th><th>Tỉ số</th><th>Chấp</th><th>Odds</th><th>Kèo</th><th>Lãi</th><th>Nguồn</th></tr></thead><tbody>"+body+"</tbody></table>";
+  }
+  return upcomingHTML(x)+
+    "<div style='font-weight:700;color:#cfe0ff;margin:8px 0 4px'>"+esc(x.g)+" — "+det.length+" kèo (mới nhất trên cùng) · ẢO = kèo ước lượng từ trận cùng cặp</div>"+hist;
 }
 $("tb").addEventListener("click", function(ev){
   var tr = ev.target.closest ? ev.target.closest("tr[data-i]") : null;
