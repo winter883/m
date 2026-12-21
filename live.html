@@ -33,10 +33,15 @@ td.n{text-align:left;padding-left:8px}
 .w{color:#4ddd88}.d{color:#ffdc00}.l{color:#f87171}.pos{color:#4ddd88}.neg{color:#f87171}.pts{font-weight:700;color:#fff}
 .wr{display:inline-block;margin:3px 3px 0 0;font-size:10.5px;padding:1px 6px;border-radius:9px;white-space:nowrap}
 .hi{background:#0d4a26;color:#8ff0b8}.mid{background:#4a4a10;color:#ffe680}.lo{background:#4a1a1a;color:#ff9a9a}
-.dots{display:inline-flex;gap:2px;margin-left:4px;vertical-align:middle}
-.dots i{width:6px;height:6px;border-radius:50%;background:#444}
-.dW{background:#2fd16b!important}.dw{background:linear-gradient(90deg,#2fd16b 50%,#1e5a35 50%)!important}
-.dL{background:#3a4a44!important}.dl{background:linear-gradient(90deg,#3a4a44 50%,#1e2e22 50%)!important}.dd{background:#e6c200!important}
+.dots{display:inline-flex;gap:3px;margin-left:5px;vertical-align:middle;background:#050a08;border-radius:9px;padding:3px 5px}
+.dots i{width:9px;height:9px;border-radius:50%;background:#555;border:1.5px solid #000;box-sizing:border-box}
+.dW{background:#22e06b!important}
+.dw{background:linear-gradient(90deg,#22e06b 50%,#2a3a32 50%)!important;border-color:#22e06b!important}
+.dd{background:#ffd400!important}
+.dL{background:#ff3b3b!important}
+.dl{background:linear-gradient(90deg,#ff3b3b 50%,#3a2a2a 50%)!important;border-color:#ff3b3b!important}
+.lg{display:flex;gap:10px;flex-wrap:wrap;font-size:10.5px;color:#8fb8a0;margin-top:6px;align-items:center}
+.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px;vertical-align:middle;border:1.5px solid #000;box-sizing:border-box}
 .empty{padding:30px;text-align:center;color:#6aa88a}
 </style></head><body>
 <div class="top">
@@ -48,6 +53,7 @@ td.n{text-align:left;padding-left:8px}
     <button class="btn off" id="bc">⚙</button>
   </div>
   <div class="chips" id="chips"></div>
+  <div class="lg"><span><i class="dW"></i>Thắng</span><span><i class="dw"></i>Thắng ½</span><span><i class="dd"></i>Hòa</span><span><i class="dl"></i>Thua ½</span><span><i class="dL"></i>Thua</span></div>
 </div>
 <div id="cfg" class="row"><input id="u" placeholder="URL raw của leaderboard.json"><button class="btn" id="go">Tải</button></div>
 <div id="out"></div>
@@ -64,7 +70,7 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ ret
 function dots(s){ if(!s) return ''; var h='<span class="dots">'; for(var i=0;i<s.length;i++) h+='<i class="d'+(s[i]==='x'?'':s[i])+'"></i>'; return h+'</span>'; }
 function badge(r){
   var p=[];
-  function b(v,t,ds){ var c=v>=.55?'hi':v>=.45?'mid':'lo'; return '<span class="wr '+c+'">'+(t?'('+t.join('·')+') ':'')+Math.round(v*100)+'%'+dots(ds)+'</span>'; }
+  function b(v,t,ds){ var c=v>=.55?'hi':v>=.45?'mid':'lo'; return '<span class="wr '+c+'">'+(t?'('+t.join('·')+') ':'')+Math.round(v*100)+'%</span>'+dots(ds); }
   if(showM && r.wp!=null) p.push(b(r.wp,r.m,r.md));
   if(showK && r.wr!=null) p.push(b(r.wr,r.k,r.kd));
   return p.join('');
