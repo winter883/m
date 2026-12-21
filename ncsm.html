@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Phong độ ăn kèo — NCSM</title>
+<style>
+  :root{
+    --bg:#0e1422; --panel:#141d31; --panel2:#0c1220; --line:#22304a;
+    --txt:#e8edf6; --mut:#8aa0c6; --mut2:#6d7d99;
+    --green:#2ecc71; --green2:#1f8f4e; --red:#e74c3c; --red2:#7a3b3b; --gray:#3a4760;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 -apple-system,Roboto,Arial,sans-serif;padding:10px;-webkit-text-size-adjust:100%}
+  h1{font-size:16px;margin:0 0 2px}
+  .sub{color:var(--mut);font-size:12px;margin-bottom:8px}
+  .bar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+  input#q{flex:1;min-width:140px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 10px;font-size:14px}
+  button{background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer}
+  button:active{transform:translateY(1px)}
+  .kpis{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:92px}
+  .kpi .lab{color:var(--mut2);font-size:11px}
+  .kpi .val{font-size:18px;font-weight:700;margin-top:2px}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{color:var(--mut2);font-size:11px;font-weight:600;position:sticky;top:0;background:var(--bg)}
+  td.rk{color:var(--mut2);width:26px;text-align:right}
+  td.gm{font-weight:600;white-space:nowrap}
+  td.num{color:var(--mut);font-size:12px;white-space:nowrap}
+  .wr{font-weight:700}
+  .pos{color:var(--green)} .neg{color:var(--red)}
+  .teamhdr td{background:var(--panel2);color:#9fd0ff;font-weight:700;font-size:12px}
+  .dots{display:inline-flex;gap:3px;flex-wrap:nowrap}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .d-W{background:var(--green)} .d-w{background:var(--green2)}
+  .d-d{background:var(--gray)} .d-l{background:var(--red2)} .d-L{background:var(--red)}
+  .empty{color:var(--mut2);text-align:center;padding:24px}
+  .err{color:var(--red);padding:10px;border:1px solid var(--red2);border-radius:8px;margin-bottom:10px}
+  .muted{color:var(--mut2)}
+</style>
+</head>
+<body>
+  <h1>📈 Phong độ ăn kèo — <span class="muted">Nghiên cứu sâu M</span></h1>
+  <div class="sub" id="sub">đang tải…</div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="bar">
+    <input id="q" placeholder="Tìm gamer…" autocomplete="off">
+    <button id="btnReload">⟳ Tải lại</button>
+  </div>
+
+  <div id="errBox"></div>
+  <table>
+    <thead><tr><th>#</th><th>Gamer</th><th>Trận (kèo)</th><th>W-D-L</th><th>WR</th><th>Phong độ</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+
+<script>
+/* ===== CẤU HÌNH (sửa ở đây nếu đổi Gist/file) ===== */
+var GH_USER = "winter883";
+var GIST_ID = "994721c329fb3c8dc0397b522896227b";
+var FILE    = "leaderboard.json";
+var REFRESH_SEC = 60;
+/* ================================================== */
+
+var DATA = null;
+function $(id){ return document.getElementById(id); }
+function esc(s){ return (""+(s==null?"":s)).replace(/[<>&]/g,function(c){return {"<":"&lt;",">":"&gt;","&":"&amp;"}[c];}); }
+function pc(x){ return x==null ? "—" : (x*100).toFixed(1)+"%"; }
+function hm(ts){ try{ var d=new Date(ts); return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+" "+("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2); }catch(e){ return ""; } }
+
+function rawUrl(){
+  return "https://gist.githubusercontent.com/"+GH_USER+"/"+GIST_ID+"/raw/"+FILE+"?t="+Date.now();
+}
+
+function load(){
+  fetch(rawUrl(), { cache:"no-store" })
+    .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+    .then(function(j){ $("errBox").innerHTML=""; DATA=j; render(); })
+    .catch(function(e){
+      $("errBox").innerHTML='<div class="err">Không tải được dữ liệu: '+esc(e.message||e)+'. Kiểm tra Gist ID / tên file / trạng thái mạng.</div>';
+    });
+}
+
+function dotsHTML(form){
+  form = form || [];
+  var h='<span class="dots">';
+  for(var i=0;i<form.length;i++){ h+='<span class="dot d-'+esc(form[i])+'"></span>'; }
+  return h+'</span>';
+}
+
+function render(){
+  if(!DATA || !DATA.rows){ $("tb").innerHTML='<tr><td colspan="6"><div class="empty">— chưa có dữ liệu —</div></td></tr>'; return; }
+  var rows = DATA.rows;
+  var f = DATA.filters || {};
+  var modeTxt = f.todayShift ? "chỉ ca hôm nay" : (f.lastN>0 ? (f.lastN+" kèo gần nhất/gamer") : "toàn bộ kèo");
+  $("sub").textContent = "Cập nhật: "+hm(DATA.updatedAt)+" · "+(DATA.count||rows.length)+" gamer · "+modeTxt;
+
+  // KPI tổng
+  var tot=0,W=0,HW=0,HL=0,L=0;
+  rows.forEach(function(x){ tot+=(x.n||0); W+=(x.W||0); HW+=(x.HW||0); HL+=(x.HL||0); L+=(x.L||0); });
+  var dec=W+HW+HL+L, wr=dec?((W+0.5*HW)/dec):null;
+  function K(l,v,cls){ return '<div class="kpi"><div class="lab">'+l+'</div><div class="val '+(cls||'')+'">'+v+'</div></div>'; }
+  $("kpis").innerHTML = K("Gamer", DATA.count||rows.length) + K("Tổng kèo", tot) + K("WR chung", wr==null?"—":(wr*100).toFixed(1)+"%", wr!=null&&wr>=0.5?"pos":"neg");
+
+  var q = ($("q").value||"").trim().toLowerCase();
+  var list = q ? rows.filter(function(x){ return (""+x.g).toLowerCase().indexOf(q)>=0; }) : rows;
+
+  var prevTeam = null, html="";
+  if(!list.length){ html='<tr><td colspan="6"><div class="empty">— không có gamer khớp —</div></td></tr>'; }
+  else list.forEach(function(x){
+    if(x.team && x.team!==prevTeam){ html+='<tr class="teamhdr"><td colspan="6">🧩 '+esc(x.team)+(x.teamN?(' <span class="muted">('+x.teamN+' người)</span>'):'')+'</td></tr>'; prevTeam=x.team; }
+    var wrCls=(x.wr!=null&&x.wr>=0.5)?"pos":"neg";
+    html+='<tr>'+
+      '<td class="rk">'+(x.r||'')+'</td>'+
+      '<td class="gm">'+esc(x.g)+'</td>'+
+      '<td class="num">'+(x.played||0)+' <span class="muted">('+(x.n||0)+' kèo'+(x.est?' · '+x.est+' ảo':'')+')</span></td>'+
+      '<td class="num">'+((x.W||0)+(x.HW||0))+'W-'+(x.PU||0)+'D-'+((x.L||0)+(x.HL||0))+'L'+((x.HW||x.HL)?' <span class="muted">(½ '+(x.HW||0)+'/'+(x.HL||0)+')</span>':'')+'</td>'+
+      '<td class="wr '+wrCls+'">'+pc(x.wr)+'</td>'+
+      '<td>'+dotsHTML(x.form)+'</td>'+
+    '</tr>';
+  });
+  $("tb").innerHTML = html;
+}
+
+$("q").addEventListener("input", render);
+$("btnReload").addEventListener("click", load);
+document.addEventListener("visibilitychange", function(){ if(!document.hidden) load(); });
+setInterval(function(){ if(!document.hidden) load(); }, REFRESH_SEC*1000);
+load();
+</script>
+</body>
+</html>
