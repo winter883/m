@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1410">
+<title>ESB Live BXH</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0b1410;color:#cfeedd;font:14px system-ui,-apple-system,sans-serif;padding-bottom:40px}
+.top{position:sticky;top:0;z-index:5;background:#0b1410ee;backdrop-filter:blur(6px);padding:8px 10px;border-bottom:1px solid #1a3a2a}
+.row{display:flex;align-items:center;gap:6px}
+.title{font-weight:700;color:#7ee8a8;flex:1}
+.st{font-size:11px;color:#6aa88a}
+.btn{background:#14452a;color:#9ff0c0;border:1px solid #2a7a4a;border-radius:8px;padding:6px 10px;font-size:12px}
+.btn.off{background:#10201a;color:#5a8a7a;border-color:#1a3a2a}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;background:#10201a;border:1px solid #1a3a2a;color:#8fc8a8;border-radius:16px;padding:5px 11px;font-size:12px;white-space:nowrap}
+.chip.on{background:#14452a;border-color:#2aaa5a;color:#d6ffe6}
+#cfg{display:none;padding:10px;gap:6px}
+#cfg input{flex:1;min-width:0;background:#081410;border:1px solid #1a4a2a;color:#c8f8e0;padding:8px;border-radius:6px;font-size:12px}
+.card{background:#10201a;border:1px solid #1a3a2a;border-radius:10px;margin:10px 8px;overflow:hidden}
+.hd{padding:9px 11px;background:#0f2a1c}
+.hd b{color:#7ee8a8;font-size:14px}.hd small{display:block;color:#5a8a7a;font-size:11px;margin-top:2px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:7px 3px;text-align:center;font-size:12.5px}
+th{color:#5a8a7a;font-weight:600;font-size:11px;border-bottom:1px solid #1a3a2a}
+tr+tr td{border-top:1px solid #142a20}
+td.n{text-align:left;padding-left:8px}
+.nick{color:#e6fff0;font-weight:600;font-size:13.5px}
+.team{display:block;color:#5a8a7a;font-size:10px;margin-top:1px}
+.rk{display:inline-block;min-width:20px;border-radius:4px;font-weight:700;color:#9ab}
+.r1{color:#ffd24a}.r2{color:#dfe6ea}.r3{color:#e6a070}
+.w{color:#4ddd88}.d{color:#ffdc00}.l{color:#f87171}.pos{color:#4ddd88}.neg{color:#f87171}.pts{font-weight:700;color:#fff}
+.wr{display:inline-block;margin:3px 3px 0 0;font-size:10.5px;padding:1px 6px;border-radius:9px;white-space:nowrap}
+.hi{background:#0d4a26;color:#8ff0b8}.mid{background:#4a4a10;color:#ffe680}.lo{background:#4a1a1a;color:#ff9a9a}
+.dots{display:inline-flex;gap:2px;margin-left:4px;vertical-align:middle}
+.dots i{width:6px;height:6px;border-radius:50%;background:#444}
+.dW{background:#2fd16b!important}.dw{background:linear-gradient(90deg,#2fd16b 50%,#1e5a35 50%)!important}
+.dL{background:#3a4a44!important}.dl{background:linear-gradient(90deg,#3a4a44 50%,#1e2e22 50%)!important}.dd{background:#e6c200!important}
+.empty{padding:30px;text-align:center;color:#6aa88a}
+</style></head><body>
+<div class="top">
+  <div class="row">
+    <span class="title">ESB Live</span>
+    <span class="st" id="st"></span>
+    <button class="btn" id="bm">Trận</button>
+    <button class="btn off" id="bk">Kèo</button>
+    <button class="btn off" id="bc">⚙</button>
+  </div>
+  <div class="chips" id="chips"></div>
+</div>
+<div id="cfg" class="row"><input id="u" placeholder="URL raw của leaderboard.json"><button class="btn" id="go">Tải</button></div>
+<div id="out"></div>
+<script>
+// Điền sẵn URL raw của Gist file tại đây (bỏ trống thì nhập bằng nút ⚙ hoặc ?u=...)
+var RAW_URL = 'https://gist.githubusercontent.com/winter883/994721c329fb3c8dc0397b522896227b/raw/leaderboard2.json';
+
+var q = new URLSearchParams(location.search), u = document.getElementById('u');
+function ls(k, v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){} return null; }
+u.value = RAW_URL || q.get('u') || ls('esbU') || '';
+var data = null, sel = ls('esbSel') || 'all', showM = ls('esbM') !== '0', showK = ls('esbK') === '1';
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function dots(s){ if(!s) return ''; var h='<span class="dots">'; for(var i=0;i<s.length;i++) h+='<i class="d'+(s[i]==='x'?'':s[i])+'"></i>'; return h+'</span>'; }
+function badge(r){
+  var p=[];
+  function b(v,t,ds){ var c=v>=.55?'hi':v>=.45?'mid':'lo'; return '<span class="wr '+c+'">'+(t?'('+t.join('·')+') ':'')+Math.round(v*100)+'%'+dots(ds)+'</span>'; }
+  if(showM && r.wp!=null) p.push(b(r.wp,r.m,r.md));
+  if(showK && r.wr!=null) p.push(b(r.wr,r.k,r.kd));
+  return p.join('');
+}
+function setBtns(){
+  document.getElementById('bm').className='btn'+(showM?'':' off');
+  document.getElementById('bk').className='btn'+(showK?'':' off');
+}
+function render(){
+  setBtns();
+  if(!data){ document.getElementById('out').innerHTML='<div class="empty">Bấm ⚙ để nhập URL raw của Gist.</div>'; return; }
+  var cards = data.cards || [];
+  var ch = '<span class="chip'+(sel==='all'?' on':'')+'" data-id="all">Tất cả ('+cards.length+')</span>';
+  cards.forEach(function(c){ ch += '<span class="chip'+(String(c.id)===sel?' on':'')+'" data-id="'+esc(c.id)+'">'+esc(c.name)+'</span>'; });
+  document.getElementById('chips').innerHTML = ch;
+  var list = sel==='all' ? cards : cards.filter(function(c){ return String(c.id)===sel; });
+  if(!list.length) list = cards;
+  var h = '';
+  list.forEach(function(c){
+    h += '<div class="card"><div class="hd"><b>'+esc(c.name)+'</b><small>'+esc(c.league)+(c.location?' · '+esc(c.location):'')+' · '+esc(c.time)+'</small></div>'
+      + '<table><tr><th>#</th><th style="text-align:left;padding-left:8px">Gamer</th><th>GP</th><th>W</th><th>D</th><th>L</th><th>GS</th><th>GD</th><th>Pts</th></tr>';
+    c.rows.forEach(function(r){
+      var rc = r.r===1?'r1':r.r===2?'r2':r.r===3?'r3':'';
+      h += '<tr><td><span class="rk '+rc+'">'+r.r+'</span></td>'
+        + '<td class="n"><span class="nick">'+esc(r.g)+'</span>'+(r.team?'<span class="team">'+esc(r.team)+'</span>':'')+badge(r)+'</td>'
+        + '<td>'+r.GP+'</td><td class="w">'+r.W+'</td><td class="d">'+r.D+'</td><td class="l">'+r.L+'</td>'
+        + '<td>'+r.GF+'-'+r.GA+'</td><td class="'+(r.GD>0?'pos':r.GD<0?'neg':'')+'">'+(r.GD>0?'+':'')+r.GD+'</td><td class="pts">'+r.PTS+'</td></tr>';
+    });
+    h += '</table></div>';
+  });
+  document.getElementById('out').innerHTML = h || '<div class="empty">Không có giải live.</div>';
+  tick();
+}
+function tick(){
+  if(!data) return;
+  var a = Math.round((Date.now()-data.updatedAt)/1000);
+  document.getElementById('st').textContent = a<90 ? a+'s' : Math.round(a/60)+'p';
+}
+function load(){
+  if(!u.value) { render(); return; }
+  ls('esbU', u.value);
+  fetch(u.value+(u.value.indexOf('?')<0?'?':'&')+'t='+Date.now(), {cache:'no-store'})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(d){ data = d; render(); })
+    .catch(function(e){ document.getElementById('st').textContent = 'lỗi: '+e.message; });
+}
+document.getElementById('chips').addEventListener('click', function(e){
+  var t = e.target.closest('.chip'); if(!t) return;
+  sel = t.getAttribute('data-id'); ls('esbSel', sel); render();
+});
+document.getElementById('bm').onclick = function(){ showM = !showM; ls('esbM', showM?'1':'0'); render(); };
+document.getElementById('bk').onclick = function(){ showK = !showK; ls('esbK', showK?'1':'0'); render(); };
+document.getElementById('bc').onclick = function(){ var c=document.getElementById('cfg'); c.style.display = c.style.display==='flex'?'none':'flex'; };
+document.getElementById('go').onclick = load;
+load(); setInterval(load, 30000); setInterval(tick, 1000);
+</script></body></html>
