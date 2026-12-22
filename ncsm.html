@@ -13,7 +13,10 @@
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 -apple-system,Roboto,Arial,sans-serif;padding:10px;-webkit-text-size-adjust:100%}
   h1{font-size:16px;margin:0 0 2px}
-  .sub{color:var(--mut);font-size:12px;margin-bottom:8px}
+  .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .sub{color:var(--mut);font-size:12px;margin:0}
+  .cd{color:var(--mut2);font-size:12px}
+  .top button{margin-left:auto}
   .bar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
   input#q{flex:1;min-width:140px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 10px;font-size:14px}
   button{background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer}
@@ -50,14 +53,13 @@
 </style>
 </head>
 <body>
-  <h1>📈 Phong độ ăn kèo — <span class="muted">Nghiên cứu sâu M</span></h1>
-  <div class="sub" id="sub">đang tải…</div>
-
-  <div class="kpis" id="kpis"></div>
-
+  <div class="top">
+    <span class="sub" id="sub">đang tải…</span>
+    <span class="cd" id="cd"></span>
+    <button id="btnReload">⟳ Làm mới</button>
+  </div>
   <div class="bar">
     <input id="q" placeholder="Tìm gamer…" autocomplete="off">
-    <button id="btnReload">⟳ Tải lại</button>
   </div>
 
   <div id="errBox"></div>
@@ -74,7 +76,7 @@ var FILE    = "leaderboard.json";
 var REFRESH_SEC = 60;
 /* ================================================== */
 
-var DATA = null, _list = [], _rowByKey = {};
+var DATA = null, _list = [], _rowByKey = {}, _nextAt = 0;
 function $(id){ return document.getElementById(id); }
 function nk(s){ return (""+(s==null?"":s)).trim().toLowerCase(); }
 function esc(s){ return (""+(s==null?"":s)).replace(/[<>&]/g,function(c){return {"<":"&lt;",">":"&gt;","&":"&amp;"}[c];}); }
@@ -86,6 +88,7 @@ function rawUrl(){
 }
 
 function load(){
+  _nextAt = Date.now() + REFRESH_SEC*1000;
   fetch(rawUrl(), { cache:"no-store" })
     .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
     .then(function(j){ $("errBox").innerHTML=""; DATA=j; render(); })
@@ -115,13 +118,6 @@ function render(){
   var f = DATA.filters || {};
   var modeTxt = f.todayShift ? "chỉ ca hôm nay" : (f.lastN>0 ? (f.lastN+" kèo gần nhất/gamer") : "toàn bộ kèo");
   $("sub").textContent = "Cập nhật: "+hm(DATA.updatedAt)+" · "+(DATA.count||rows.length)+" gamer · "+modeTxt;
-
-  // KPI tổng
-  var tot=0,W=0,HW=0,HL=0,L=0;
-  rows.forEach(function(x){ tot+=(x.n||0); W+=(x.W||0); HW+=(x.HW||0); HL+=(x.HL||0); L+=(x.L||0); });
-  var dec=W+HW+HL+L, wr=dec?((W+0.5*HW)/dec):null;
-  function K(l,v,cls){ return '<div class="kpi"><div class="lab">'+l+'</div><div class="val '+(cls||'')+'">'+v+'</div></div>'; }
-  $("kpis").innerHTML = K("Gamer", DATA.count||rows.length) + K("Tổng kèo", tot) + K("WR chung", wr==null?"—":(wr*100).toFixed(1)+"%", wr!=null&&wr>=0.5?"pos":"neg");
 
   _rowByKey = {}; rows.forEach(function(r){ _rowByKey[r.k || nk(r.g)] = r; });   // tra cứu đối thủ
 
@@ -208,6 +204,12 @@ $("q").addEventListener("input", render);
 $("btnReload").addEventListener("click", load);
 document.addEventListener("visibilitychange", function(){ if(!document.hidden) load(); });
 setInterval(function(){ if(!document.hidden && !$("tb").querySelector("tr.detrow")) load(); }, REFRESH_SEC*1000);
+setInterval(function(){
+  var cd=$("cd"); if(!cd) return;
+  if($("tb").querySelector("tr.detrow")){ cd.textContent="· ⏸ đang xem chi tiết"; return; }
+  var sec=Math.max(0, Math.ceil((_nextAt-Date.now())/1000));
+  cd.textContent="· làm mới sau "+sec+"s";
+}, 1000);
 load();
 </script>
 </body>
