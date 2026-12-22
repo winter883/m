@@ -104,12 +104,20 @@ function oppInfo(c, name){
 function detail(c, r){
   var key = r.g.toLowerCase(), k = KMAP[key], now = Date.now(), h = '';
   // 2 trận sắp đá gần nhất của gamer trong giải này
-  var ups = (c.up||[]).filter(function(m){ return m.t >= now-120000 && (m.h.toLowerCase()===key || m.a.toLowerCase()===key); }).slice(0,2);
+  // Gộp lịch giải đang live + các giải sắp diễn ra trong ca hôm nay, lấy 2 trận gần nhất của gamer
+  var all = [], seen = {}, sc = (data && data.sched) || {};
+  (c.up||[]).forEach(function(x){ all.push({h:x[0], a:x[1], t:x[2], n:''}); });
+  (sc.m||[]).forEach(function(x){ all.push({h:x[0], a:x[1], t:x[2], n:(sc.names||[])[x[3]]||''}); });
+  var ups = all.filter(function(m){
+    if(m.t < now-120000 || !(m.h.toLowerCase()===key || m.a.toLowerCase()===key)) return false;
+    var id = m.t+'|'+m.h+'|'+m.a; if(seen[id]) return false; seen[id]=1; return true;
+  }).sort(function(x,y){ return x.t-y.t; }).slice(0,2);
   h += '<div class="sec">⏭ Trận sắp tới của '+esc(r.g)+'</div>';
-  if(!ups.length) h += '<div class="note">Không còn trận sắp tới trong giải này.</div>';
+  if(!ups.length) h += '<div class="note">Chưa có lịch trận sắp tới trong ca hôm nay.</div>';
   ups.forEach(function(m){
     var home = m.h.toLowerCase()===key, opp = home ? m.a : m.h, oi = oppInfo(c, opp);
     h += '<div class="up"><span class="t">'+fmtT(m.t)+'</span><span>'+(home?'🏠':'✈')+' vs <b>'+esc(opp)+'</b></span>'
+      + (m.n ? '<span class="wrx" style="color:#6aa88a">· '+esc(m.n)+'</span>' : '')
       + (oi ? '<span class="wrx">WR đối thủ <b style="color:'+(oi.wr>=.55?'#4ddd88':oi.wr>=.45?'#ffdc00':'#f87171')+'">'+(Math.round(oi.wr*1000)/10)+'%</b>'+(oi.n?' ('+oi.n+' kèo)':'')+'</span>'+dots(oi.f) : '<span class="wrx">chưa có WR đối thủ</span>')
       + '</div>';
   });
@@ -195,5 +203,6 @@ document.getElementById('bm').onclick = function(){ showM = !showM; ls('esbM', s
 document.getElementById('bk').onclick = function(){ showK = !showK; ls('esbK', showK?'1':'0'); render(); };
 document.getElementById('bc').onclick = function(){ var c=document.getElementById('cfg'); c.style.display = c.style.display==='flex'?'none':'flex'; };
 document.getElementById('go').onclick = load;
-load(); setInterval(load, 30000); setInterval(tick, 1000);
+load(); setInterval(load, 12000); setInterval(tick, 1000);
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) load(); });
 </script></body></html>
