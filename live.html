@@ -116,7 +116,7 @@ function detail(c, r){
   if(!ups.length) h += '<div class="note">Chưa có lịch trận sắp tới trong ca hôm nay.</div>';
   ups.forEach(function(m){
     var home = m.h.toLowerCase()===key, opp = home ? m.a : m.h, oi = oppInfo(c, opp);
-    h += '<div class="up"><span class="t">'+fmtT(m.t)+'</span><span>'+(home?'🏠':'✈')+' vs <b>'+esc(opp)+'</b></span>'
+    h += '<div class="up"><span class="t">'+fmtT(m.t)+'</span><span><b style="color:#e6fff0">'+esc(r.g)+'</b> 🏠 vs ✈ <b>'+esc(opp)+'</b></span>'
       + (m.n ? '<span class="wrx" style="color:#6aa88a">· '+esc(m.n)+'</span>' : '')
       + (oi ? '<span class="wrx">WR đối thủ <b style="color:'+(oi.wr>=.55?'#4ddd88':oi.wr>=.45?'#ffdc00':'#f87171')+'">'+(Math.round(oi.wr*1000)/10)+'%</b>'+(oi.n?' ('+oi.n+' kèo)':'')+'</span>'+dots(oi.f) : '<span class="wrx">chưa có WR đối thủ</span>')
       + '</div>';
@@ -126,10 +126,12 @@ function detail(c, r){
   h += '<div class="sec" style="margin-top:10px">'+esc(r.g)+(det?' — '+det.length+' kèo gần nhất (mới nhất trên cùng)':' — kèo đã đá')+'</div>';
   if(!det) h += '<div class="note">Chưa có dữ liệu kèo của gamer này (extension M chưa đẩy lên leaderboard.json, hoặc gamer ngoài bảng).</div>';
   else {
-    h += '<table class="kt"><tr><th>Giờ</th><th style="text-align:left">Trận</th><th>TS</th><th>Chấp</th><th>Odds</th></tr>';
+    // Luôn đặt gamer đang xem ở vị trí chủ nhà (trái), đối thủ ở vị trí khách (phải); tỉ số quy theo gamer
+    h += '<table class="kt"><tr><th>Giờ</th><th style="text-align:left">Trận</th><th>TS</th><th>Chấp</th></tr>';
     det.forEach(function(d){
-      h += '<tr><td>'+fmtT(d.t)+'</td><td class="m"><i class="kd d'+(d.r||'')+'"></i>'+(d.H?'🏠':'✈')+' vs '+esc(d.o)+'</td><td>'+d.fh+':'+d.fa+'</td>'
-        + '<td class="hp'+(d.e?' est':'')+'">'+(d.e?'~':'')+hfmt(d.h)+'</td><td>'+(d.od!=null?d.od:'–')+'</td></tr>';
+      var gs = d.H ? d.fh : d.fa, os = d.H ? d.fa : d.fh;
+      h += '<tr><td>'+fmtT(d.t)+'</td><td class="m"><i class="kd d'+(d.r||'')+'"></i>🏠 vs ✈ '+esc(d.o)+'</td><td>'+gs+':'+os+'</td>'
+        + '<td class="hp'+(d.e?' est':'')+'">'+(d.e?'~':'')+hfmt(d.h)+'</td></tr>';
     });
     h += '</table><div class="note">Chấm màu = kết quả kèo · ~ = chấp ước lượng</div>';
   }
