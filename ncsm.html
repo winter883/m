@@ -76,12 +76,25 @@ var FILE    = "leaderboard.json";
 var REFRESH_SEC = 60;
 /* ================================================== */
 
-var DATA = null, _list = [], _rowByKey = {}, _nextAt = 0;
+var DATA = null, _list = [], _rowByKey = {}, _nextAt = 0, _updSuffix = "";
 function $(id){ return document.getElementById(id); }
 function nk(s){ return (""+(s==null?"":s)).trim().toLowerCase(); }
 function esc(s){ return (""+(s==null?"":s)).replace(/[<>&]/g,function(c){return {"<":"&lt;",">":"&gt;","&":"&amp;"}[c];}); }
 function pc(x){ return x==null ? "—" : (x*100).toFixed(1)+"%"; }
 function hm(ts){ try{ var d=new Date(ts); return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+" "+("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2); }catch(e){ return ""; } }
+function relTime(ts){
+  if(!ts) return "—";
+  var s=Math.max(0, Math.floor((Date.now()-ts)/1000));
+  if(s<60) return s+" giây trước";
+  var m=Math.floor(s/60); if(m<60) return m+" phút trước";
+  var h=Math.floor(m/60), mm=m%60; if(h<24) return h+"h"+(mm?" "+mm+" phút":"")+" trước";
+  var d=Math.floor(h/24); return d+" ngày trước";
+}
+function updateSub(){
+  if(!DATA) return;
+  var ts=DATA.updatedAt, age=Math.floor((Date.now()-(ts||0))/1000);
+  $("sub").innerHTML="Cập nhật <span class='"+(age>180?"neg":"pos")+"'>"+relTime(ts)+"</span>"+_updSuffix;
+}
 
 function rawUrl(){
   return "https://gist.githubusercontent.com/"+GH_USER+"/"+GIST_ID+"/raw/"+FILE+"?t="+Date.now();
@@ -117,7 +130,8 @@ function render(){
   var rows = DATA.rows;
   var f = DATA.filters || {};
   var modeTxt = f.todayShift ? "chỉ ca hôm nay" : (f.lastN>0 ? (f.lastN+" kèo gần nhất/gamer") : "toàn bộ kèo");
-  $("sub").textContent = "Cập nhật: "+hm(DATA.updatedAt)+" · "+(DATA.count||rows.length)+" gamer · "+modeTxt;
+  _updSuffix = " · "+(DATA.count||rows.length)+" gamer · "+modeTxt;
+  updateSub();
 
   _rowByKey = {}; rows.forEach(function(r){ _rowByKey[r.k || nk(r.g)] = r; });   // tra cứu đối thủ
 
@@ -205,6 +219,7 @@ $("btnReload").addEventListener("click", load);
 document.addEventListener("visibilitychange", function(){ if(!document.hidden) load(); });
 setInterval(function(){ if(!document.hidden && !$("tb").querySelector("tr.detrow")) load(); }, REFRESH_SEC*1000);
 setInterval(function(){
+  updateSub();   // cập nhật "X giây trước" sống
   var cd=$("cd"); if(!cd) return;
   if($("tb").querySelector("tr.detrow")){ cd.textContent="· ⏸ đang xem chi tiết"; return; }
   var sec=Math.max(0, Math.ceil((_nextAt-Date.now())/1000));
