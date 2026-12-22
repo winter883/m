@@ -32,6 +32,7 @@
   .pos{color:var(--green)} .neg{color:var(--red)}
   .teamhdr td{background:var(--panel2);color:#9fd0ff;font-weight:700;font-size:12px}
   .dots{display:inline-flex;gap:3px;vertical-align:middle;align-items:center;flex-wrap:nowrap}
+  .lggrp{display:inline-flex;gap:2px;align-items:center;padding:0 2px 2px}
   .dot{width:9px;height:9px;border-radius:50%;display:inline-block;border:1px solid #2a3650}
   .d-W{background:#2ecc71;border-color:#2ecc71}
   .d-w{background:linear-gradient(90deg,#2ecc71 50%,#0c1220 50%);border-color:#2ecc71}
@@ -93,10 +94,18 @@ function load(){
     });
 }
 
-function dotsHTML(form){
-  form = form || [];
-  var h='<span class="dots">';
-  for(var i=0;i<form.length;i++){ h+='<span class="dot d-'+esc(form[i])+'"></span>'; }
+var LGC = ["rgba(127,212,255,.3)","rgba(255,170,60,.3)"];  // gạch chân xen kẽ 2 màu theo giải
+function dotsHTML(form, formLg){
+  form = form || []; formLg = formLg || [];
+  var h='<span class="dots">', i=0, ri=0;
+  while(i<form.length){
+    var lg=(formLg[i]!=null)?formLg[i]:0, j=i;
+    while(j<form.length && ((formLg[j]!=null?formLg[j]:0)===lg)) j++;
+    var col=LGC[ri%2]; ri++;
+    h+='<span class="lggrp" style="border-bottom:1px solid '+col+'">';
+    for(var k=i;k<j;k++){ h+='<span class="dot d-'+esc(form[k])+'"></span>'; }
+    h+='</span>'; i=j;
+  }
   return h+'</span>';
 }
 
@@ -131,7 +140,7 @@ function render(){
       '<td class="num">'+(x.played||0)+' <span class="muted">('+(x.n||0)+' kèo'+(x.est?' · '+x.est+' ảo':'')+')</span></td>'+
       '<td class="num">'+((x.W||0)+(x.HW||0))+'W-'+(x.PU||0)+'D-'+((x.L||0)+(x.HL||0))+'L'+((x.HW||x.HL)?' <span class="muted">(½ '+(x.HW||0)+'/'+(x.HL||0)+')</span>':'')+'</td>'+
       '<td class="wr '+wrCls+'">'+pc(x.wr)+'</td>'+
-      '<td>'+dotsHTML(x.form)+'</td>'+
+      '<td>'+dotsHTML(x.form, x.formLg)+'</td>'+
     '</tr>';
   });
   $("tb").innerHTML = html;
@@ -151,7 +160,7 @@ function upcomingHTML(x){
     var oppName = (hk===gk)? (s.ag||oppK) : (s.hg||oppK);
     var o = _rowByKey[oppK];
     var wrTxt = (!o||o.wr==null) ? "<span class='muted'>—</span>" : "<b class='"+(o.wr>=0.5?'pos':'neg')+"'>"+(o.wr*100).toFixed(1)+"%</b>";
-    var dd = o ? dotsHTML(o.form) : "<span class='muted'>—</span>";
+    var dd = o ? dotsHTML(o.form, o.formLg) : "<span class='muted'>—</span>";
     var nn = o ? (" <span class='muted'>("+(o.played||0)+" trận · "+(o.n||0)+" kèo"+(o.est?"·"+o.est+"ảo":"")+")</span>") : "";
     return "<tr><td class='num'>"+hm(s.t)+"</td><td>"+(hk===gk?"🏠":"✈")+" vs "+esc(oppName)+"</td><td style='white-space:nowrap'>WR "+wrTxt+nn+"</td><td>"+dd+"</td></tr>";
   }).join("");
