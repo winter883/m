@@ -30,6 +30,9 @@
   th{color:var(--mut2);font-size:11px;font-weight:600;position:sticky;top:0;background:var(--bg)}
   td.rk{color:var(--mut2);width:26px;text-align:right}
   td.gm{font-weight:600;white-space:nowrap}
+  .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  td.gm,th.gm{position:sticky;left:0;z-index:2;background:var(--bg)}
+  th.gm{top:0;z-index:4}
   td.num{color:var(--mut);font-size:12px;white-space:nowrap}
   .wr{font-weight:700}
   .pos{color:var(--green)} .neg{color:var(--red)}
@@ -63,10 +66,10 @@
   </div>
 
   <div id="errBox"></div>
-  <table>
-    <thead><tr><th>#</th><th>Gamer</th><th>Trận (kèo)</th><th>W-D-L</th><th>WR</th><th>Phong độ</th></tr></thead>
+  <div class="tblwrap"><table>
+    <thead><tr><th>#</th><th class="gm">Gamer</th><th>WR</th><th>Phong độ</th><th>Trận (kèo)</th><th>W-D-L</th></tr></thead>
     <tbody id="tb"></tbody>
-  </table>
+  </table></div>
 
 <script>
 /* ===== CẤU HÌNH (sửa ở đây nếu đổi Gist/file) ===== */
@@ -147,10 +150,10 @@ function render(){
     html+='<tr data-i="'+idx+'">'+
       '<td class="rk">'+(x.r||'')+'</td>'+
       '<td class="gm">'+esc(x.g)+'</td>'+
-      '<td class="num">'+(x.played||0)+' <span class="muted">('+(x.n||0)+' kèo'+(x.est?' · '+x.est+' ảo':'')+')</span></td>'+
-      '<td class="num">'+((x.W||0)+(x.HW||0))+'W-'+(x.PU||0)+'D-'+((x.L||0)+(x.HL||0))+'L'+((x.HW||x.HL)?' <span class="muted">(½ '+(x.HW||0)+'/'+(x.HL||0)+')</span>':'')+'</td>'+
       '<td class="wr '+wrCls+'">'+pc(x.wr)+'</td>'+
       '<td>'+dotsHTML(x.form, x.formLg)+'</td>'+
+      '<td class="num">'+(x.played||0)+' <span class="muted">('+(x.n||0)+' kèo'+(x.est?' · '+x.est+' ảo':'')+')</span></td>'+
+      '<td class="num">'+((x.W||0)+(x.HW||0))+'W-'+(x.PU||0)+'D-'+((x.L||0)+(x.HL||0))+'L'+((x.HW||x.HL)?' <span class="muted">(½ '+(x.HW||0)+'/'+(x.HL||0)+')</span>':'')+'</td>'+
     '</tr>';
   });
   $("tb").innerHTML = html;
