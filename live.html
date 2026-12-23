@@ -109,7 +109,7 @@ function detail(c, r){
   (c.up||[]).forEach(function(x){ all.push({h:x[0], a:x[1], t:x[2], n:''}); });
   (sc.m||[]).forEach(function(x){ all.push({h:x[0], a:x[1], t:x[2], n:(sc.names||[])[x[3]]||''}); });
   var ups = all.filter(function(m){
-    if(m.t < now-120000 || !(m.h.toLowerCase()===key || m.a.toLowerCase()===key)) return false;
+    if(m.t < now-20000 || !(m.h.toLowerCase()===key || m.a.toLowerCase()===key)) return false;
     var id = m.t+'|'+m.h+'|'+m.a; if(seen[id]) return false; seen[id]=1; return true;
   }).sort(function(x,y){ return x.t-y.t; }).slice(0,2);
   h += '<div class="sec">⏭ Trận sắp tới của '+esc(r.g)+'</div>';
